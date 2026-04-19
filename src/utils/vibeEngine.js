@@ -5,9 +5,36 @@
 import { seedVibes } from '../data/seedVibes';
 
 /**
+ * Extract top genres and artists from user's favorite vibes
+ */
+function extractUserPreferences(userFavorites = []) {
+  if (!userFavorites || userFavorites.length === 0) return { preferredGenres: [], preferredArtists: [] };
+
+  const genreCounts = {};
+  const artistCounts = {};
+
+  userFavorites.forEach(vibe => {
+    vibe.genres?.forEach(g => { genreCounts[g] = (genreCounts[g] || 0) + 1; });
+    vibe.artists?.forEach(a => { artistCounts[a] = (artistCounts[a] || 0) + 1; });
+  });
+
+  const preferredGenres = Object.entries(genreCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(entry => entry[0]);
+
+  const preferredArtists = Object.entries(artistCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(entry => entry[0]);
+
+  return { preferredGenres, preferredArtists };
+}
+
+/**
  * Calculate how well a vibe matches user input
  */
-function calculateMatchScore(vibe, input) {
+function calculateMatchScore(vibe, input, preferences) {
   let score = 0;
 
   // Mood match (40% weight)
@@ -23,6 +50,17 @@ function calculateMatchScore(vibe, input) {
 
   // Time of day match (10% weight)
   if (vibe.timePreferences?.includes(input.timeOfDay)) score += 10;
+
+  // Personalization Boosts
+  if (preferences?.preferredGenres && vibe.genres) {
+    const commonGenres = vibe.genres.filter(g => preferences.preferredGenres.includes(g));
+    if (commonGenres.length > 0) score += 10; // Boost
+  }
+
+  if (preferences?.preferredArtists && vibe.artists) {
+    const commonArtists = vibe.artists.filter(a => preferences.preferredArtists.includes(a));
+    if (commonArtists.length > 0) score += 15; // Higher boost
+  }
 
   return score;
 }
@@ -68,12 +106,14 @@ function getEnergyLabel(energy) {
  * @returns {Object} Best matching vibe with color palette
  */
 export function generateVibe(input) {
-  const { mood, activity, energy, timeOfDay } = input;
+  const { mood, activity, energy, timeOfDay, userFavorites } = input;
+
+  const preferences = extractUserPreferences(userFavorites);
 
   // 1. Score all seed vibes
   const scored = seedVibes.map((vibe) => ({
     ...vibe,
-    score: calculateMatchScore(vibe, input),
+    score: calculateMatchScore(vibe, input, preferences),
   }));
 
   // 2. Sort by score descending

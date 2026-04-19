@@ -27,7 +27,7 @@ export function useVibeGenerator() {
       const colors = generateColorPalette(input.mood, input.energy, input.timeOfDay);
 
       // 3. Get AI-generated name + description
-      const aiResult = await generateVibeDescription(baseVibe);
+      const aiResult = await generateVibeDescription(baseVibe, input.language, input.userFavorites);
 
       // 4. Compose the final vibe object
       const fullVibe = {

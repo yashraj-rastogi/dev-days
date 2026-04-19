@@ -41,6 +41,33 @@ function Header({ historyCount, onToggleHistory, theme, onToggleTheme }) {
   );
 }
 
+function LanguageSelector({ selected, onSelect }) {
+  const appLanguages = [
+    { id: 'english', name: 'English', emoji: '🇬🇧' },
+    { id: 'hindi', name: 'Hindi', emoji: '🇮🇳' },
+    { id: 'punjabi', name: 'Punjabi', emoji: '🥁' },
+  ];
+
+  return (
+    <div className="section" id="language-section">
+      <div className="section-label">Language Preference</div>
+      <div className="activity-grid" style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
+        {appLanguages.map((lang) => (
+          <button
+            key={lang.id}
+            className={`activity-pill${selected === lang.id ? ' selected' : ''}`}
+            onClick={() => onSelect(lang.id)}
+            id={`lang-${lang.id}`}
+          >
+            <span>{lang.emoji}</span>
+            <span>{lang.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function MoodSelector({ selected, onSelect }) {
   return (
     <div className="section" id="mood-section">
@@ -351,6 +378,7 @@ export default function App() {
   // Persisted state
   const [history, setHistory] = useLocalStorage('vibe-history', []);
   const [favorites, setFavorites] = useLocalStorage('vibe-favorites', []);
+  const [language, setLanguage] = useLocalStorage('vibe-language', 'english');
 
   // Vibe generation
   const { generate, currentVibe, isGenerating, setCurrentVibe } = useVibeGenerator();
@@ -385,7 +413,15 @@ export default function App() {
 
   const handleGenerate = async () => {
     if (!canGenerate || isGenerating) return;
-    const vibe = await generate({ mood, activity, energy, timeOfDay });
+
+    // Get actual vibe data for favorites to train personalization
+    const favoritedVibesData = history.filter(v => favorites.includes(v.id));
+
+    const vibe = await generate({ 
+      mood, activity, energy, timeOfDay, 
+      language, userFavorites: favoritedVibesData 
+    });
+
     if (vibe) {
       setHistory((prev) => [vibe, ...prev].slice(0, 50));
     }
@@ -435,6 +471,7 @@ export default function App() {
         </div>
 
         {/* Input Sections */}
+        <LanguageSelector selected={language} onSelect={setLanguage} />
         <MoodSelector selected={mood} onSelect={setMood} />
         {mood && <ActivityPicker selected={activity} onSelect={setActivity} />}
         {mood && activity && <EnergySlider value={energy} onChange={setEnergy} />}
